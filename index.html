@@ -962,9 +962,18 @@ function loop(now){
   list.push([hero.y,()=>{if(p.hp<=0)ctx.globalAlpha=Math.max(.15,p.down/2.5);NK.under(cx,cy);CL.under(cx,cy+NK.alt);drawHero(cx,cy+NK.alt,now);CL.over(cx,cy+NK.alt);NK.over(cx,cy);ctx.globalAlpha=1;
     if(p.slow>0)ring(hero.x-cx,hero.y-cy,10,"#aee8ff");if(p.burn>0&&(now/100|0)%2)q(hero.x-cx-6,hero.y-cy-30,2,3,"#ff9020")}]);
   const NET=window.NET||(window.NET={hero,peers:{}});
+  NET.cast=!!(TK.locked||TL.locked||TQ.locked||TD.locked||CL.locked||FX.busy);
+  // đồng bộ máu và cái chết của quái
+  const mk=m=>m.c.name+"|"+Math.round(m.home.x)+"|"+Math.round(m.home.y),inbox=NET.in?NET.in.splice(0):[],mob=new Map(inbox);
+  NET.out=NET.out||{};
+  for(const m of world.monsters){const key=mk(m);
+    if(mob.has(key)&&m.alive&&mob.get(key)<m.hp){m.hp=Math.max(0,mob.get(key));
+      if(m.hp===0){if(Math.hypot(m.x-hero.x,m.y-hero.y)<200)m.play("death",true);else m.gone=m.c.boss?45:18}}
+    else if(m._h!==undefined&&m.hp<m._h)NET.out[key]=m.hp;
+    m._h=m.hp}
   for(const o of Object.values(NET.peers)){const a=hero.anims[o.n];if(!a||Date.now()-o.seen>6000)continue;
     const k=Math.min(1,dt*8);if(Math.hypot(o.tx-o.x,o.ty-o.y)>200){o.x=o.tx;o.y=o.ty}else{o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k}
-    list.push([o.y,()=>{hero.draw.call({anims:hero.anims,images:hero.images,name:o.n,frame:Math.floor(now/1000*a.fps)%a.frames,x:o.x,y:o.y},ctx,cx,cy);label(o.name,o.x-cx,o.y-cy-42,"#8ff4ff")}])}
+    list.push([o.y,()=>{hero.draw.call({anims:hero.anims,images:hero.images,name:o.n,frame:a.loop?Math.floor(now/1000*a.fps)%a.frames:Math.min(a.frames-1,Math.floor((Date.now()-o.start)/1000*a.fps)),x:o.x,y:o.y},ctx,cx,cy);if(o.c){ring(o.x-cx,o.y-cy-12,22+(now/60|0)%8,"#ffd86a","#ffd86a22");label("Thi triển chiêu!",o.x-cx,o.y-cy-52,"#ffd86a")}label(o.name,o.x-cx,o.y-cy-42,"#8ff4ff")}])}
   MAP.push(list,cx,cy);list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   for(const a of world.areas){
     if(a.type==="warn")continue;
@@ -3536,7 +3545,11 @@ requestAnimationFrame(loop);
       const net = window.NET;
       if (!net || !p || p.id === user.id || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
       const o = net.peers[p.id] || (net.peers[p.id] = { x: p.x, y: p.y });
-      Object.assign(o, { tx: p.x, ty: p.y, n: String(p.n), name: String(p.name).slice(0, 16), seen: Date.now() });
+      if (o.n !== String(p.n)) o.start = Date.now();
+      Object.assign(o, { c: !!p.c, tx: p.x, ty: p.y, n: String(p.n), name: String(p.name).slice(0, 16), seen: Date.now() });
+    }).on('broadcast', { event: 'mob' }, ({ payload }) => {
+      const net = window.NET;
+      if (net && Array.isArray(payload?.list)) (net.in = net.in || []).push(...payload.list.filter(e => Array.isArray(e) && Number.isFinite(e[1])));
     }).subscribe(status => { ready = status === 'SUBSCRIBED'; });
     setInterval(() => {
       const near = Object.values(window.NET?.peers || {}).filter(o => Date.now() - o.seen < 6000);
@@ -3546,12 +3559,14 @@ requestAnimationFrame(loop);
     setInterval(() => {
       const h = window.NET?.hero;
       if (!ready || !h) return;
-      const p = { id: user.id, name: user.user_metadata.name, x: Math.round(h.x), y: Math.round(h.y), n: h.name };
-      const now = Date.now(), key = p.x + ',' + p.y + p.n;
+      const p = { id: user.id, name: user.user_metadata.name, x: Math.round(h.x), y: Math.round(h.y), n: h.name, c: window.NET.cast };
+      const list = Object.entries(window.NET.out || {});
+      if (list.length) { window.NET.out = {}; ch.send({ type: 'broadcast', event: 'mob', payload: { list } }); }
+      const now = Date.now(), key = p.x + ',' + p.y + p.n + p.c;
       if (key === last && now - at < 2000) return;
       last = key; at = now;
       ch.send({ type: 'broadcast', event: 'pos', payload: p });
-    }, 250);
+    }, 200);
   }
 
   window.sbAuth = async type => {
