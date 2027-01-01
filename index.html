@@ -2873,7 +2873,7 @@ function draw(cx,cy){
     for(const k of["back","body","front"])if(himg[k])ctx.drawImage(himg[k],f*96,0,96,80,Math.round(x)-48,Math.round(y)-68,96,80);
     ctx.filter="none";label(n.name,x,y-42,"#ffe08a")}}
 // --- ngày đêm, thời tiết, phi kiếm (vẽ trên cảnh)
-function sky(){const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;
+function sky(){const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;clock=Date.now()/1000%86400;
   alt+=((fly?18:0)-alt)*Math.min(1,dt*5);if(!fly&&alt<.5)alt=0;
   const x=hero.x-cam.x,y=hero.y-cam.y;
   const dark=Math.max(0,-Math.sin(clock/240*6.283))*.42;q(0,0,VW,VH,"rgba(8,10,45,"+dark+")");
@@ -3487,7 +3487,7 @@ requestAnimationFrame(loop);
     <button onclick="document.getElementById('sb-auth-overlay').remove()" style="padding:9px 14px">Chơi offline</button>
   </div>
 </div>
-<div id="sb-online-box" style="display:none;position:fixed;top:4px;left:50%;transform:translateX(-50%);background:#000b;border:1px solid #d4af37;border-radius:8px;padding:3px 10px;color:#fff;font:12px sans-serif;z-index:98;pointer-events:none">🟢 Online: <span id="sb-count">1</span> · <span id="sb-list"></span></div>
+<div id="sb-online-box" style="display:none;position:fixed;top:4px;left:50%;transform:translateX(-50%);background:#000b;border:1px solid #d4af37;border-radius:8px;padding:3px 10px;color:#fff;font:12px sans-serif;z-index:98;pointer-events:none">🟢 Online: <span id="sb-count">1</span> · <span id="sb-list"></span><div id="sb-net" style="text-align:center">Đang nối…</div></div>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -3538,6 +3538,11 @@ requestAnimationFrame(loop);
       const o = net.peers[p.id] || (net.peers[p.id] = { x: p.x, y: p.y });
       Object.assign(o, { tx: p.x, ty: p.y, n: String(p.n), name: String(p.name).slice(0, 16), seen: Date.now() });
     }).subscribe(status => { ready = status === 'SUBSCRIBED'; });
+    setInterval(() => {
+      const near = Object.values(window.NET?.peers || {}).filter(o => Date.now() - o.seen < 6000);
+      $('sb-net').textContent = !ready ? '❌ Chưa nối được máy chủ' : !near.length ? '✅ Đã nối · chưa nhận được ai'
+        : near.map(o => { const d = Math.round(Math.hypot(o.tx - window.NET.hero.x, o.ty - window.NET.hero.y) / 16); return o.name + ' cách ' + d + ' ô'; }).join(', ');
+    }, 1000);
     setInterval(() => {
       const h = window.NET?.hero;
       if (!ready || !h) return;
