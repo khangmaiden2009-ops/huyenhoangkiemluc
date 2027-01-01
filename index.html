@@ -973,18 +973,20 @@ function loop(now){requestAnimationFrame(loop);
     else if(m._h!==undefined&&m.hp<m._h)NET.out[key]=m.hp;
     m._h=m.hp}
   // máy chủ phòng (mã nhỏ nhất) quyết định quái đứng đâu, làm gì, còn bao nhiêu máu
-  const host=!Object.entries(NET.peers).some(([id,o])=>Date.now()-o.seen<6000&&id<NET.me);
+  const host=NET.isHost=!Object.entries(NET.peers).some(([id,o])=>Date.now()-o.seen<6000&&id<NET.me);
   if(NET.snap){for(const e of NET.snap){NET.mobs=NET.mobs||{};NET.mobs[e[0]]={x:e[1],y:e[2],hp:e[3],n:e[4],flip:e[5],t:Date.now()}}NET.snap=null}
   if(host){if(now-(NET.snapAt||0)>300){NET.snapAt=now;const men=[hero,...Object.values(NET.peers).filter(o=>Date.now()-o.seen<6000)];
       NET.send=world.monsters.filter(m=>m.home&&m.c&&m.gone<=0&&men.some(h=>Math.abs(m.x-h.x)<300&&Math.abs(m.y-h.y)<220)).slice(0,25)
         .map(m=>[mk(m),Math.round(m.x),Math.round(m.y),m.hp,m.name,!!m.flip])}}
   else for(const m of world.monsters){if(!m.home||!m.c)continue;const e=NET.mobs&&NET.mobs[mk(m)];if(!e||Date.now()-e.t>1500)continue;
     if(!m.alive){if(m.gone>0&&e.n!=="death"&&e.hp>0){m.reset();m.x=e.x;m.y=e.y}else continue}
-    const k=Math.min(1,dt*10);if(Math.hypot(e.x-m.x,e.y-m.y)>120){m.x=e.x;m.y=e.y}else{m.x+=(e.x-m.x)*k;m.y+=(e.y-m.y)*k}
+    m.syncAt=Date.now();if(m.netE!==e){m.netE=e;m.fromX=m.x;m.fromY=m.y;m.netT=now}
+      const u=Math.min(1,(now-m.netT)/340);if(Math.hypot(e.x-m.x,e.y-m.y)>120){m.x=m.fromX=e.x;m.y=m.fromY=e.y}else{m.x=m.fromX+(e.x-m.fromX)*u;m.y=m.fromY+(e.y-m.fromY)*u}
     m.goal=null;m.flip=e.flip;if(e.hp<m.hp){m.hp=m._h=e.hp;if(e.hp===0)m.play("death",true)}
     if(["walk","run","idle"].includes(e.n)&&["walk","run","idle",""].includes(m.name))m.play(e.n)}
   for(const o of Object.values(NET.peers)){const a=hero.anims[o.n];if(!a||Date.now()-o.seen>6000)continue;
-    const k=Math.min(1,dt*8);if(Math.hypot(o.tx-o.x,o.ty-o.y)>200){o.x=o.tx;o.y=o.ty}else{o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k}
+    const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy),base=/^run/.test(o.n)?85:42; // đi đúng tốc độ đi/chạy, chỉ nhanh hơn chút khi bị bỏ xa
+    if(d>200){o.x=o.tx;o.y=o.ty}else if(d>0){const k=Math.min(1,base*Math.max(.75,Math.min(2.5,d/(base*.28)))*dt/d);o.x+=dx*k;o.y+=dy*k}
     list.push([o.y,()=>{hero.draw.call({anims:hero.anims,images:hero.images,name:o.n,frame:a.loop?Math.floor(now/1000*a.fps)%a.frames:Math.min(a.frames-1,Math.floor((Date.now()-o.start)/1000*a.fps)),x:o.x,y:o.y},ctx,cx,cy);if(o.c){ring(o.x-cx,o.y-cy-12,22+(now/60|0)%8,"#ffd86a","#ffd86a22");label("Thi triển chiêu!",o.x-cx,o.y-cy-52,"#ffd86a")}label(o.name,o.x-cx,o.y-cy-42,"#8ff4ff")}])}
   MAP.push(list,cx,cy);list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   for(const a of world.areas){
@@ -3566,6 +3568,24 @@ function tick(dt){
 function back(cx,cy){for(const g of ghosts){const f=g.mod.gback||g.mod.back;if(g.near&&f)run(g,()=>f(cx,cy))}}
 function front(cx,cy,now){for(const g of ghosts)if(g.near)run(g,()=>g.mod.front(cx,cy,now))}
 return{tick,back,front,add,ghosts}})();
+// ===== ONLINE: AI QUÁI KHI CHƠI CHUNG =====
+const think0=Monster.prototype.think;
+Monster.prototype.think=function(dt,w){
+  const N=window.NET;if(!N||!N.me)return think0.call(this,dt,w);
+  const p=w.player,c=this.c;
+  if(!N.isHost&&Date.now()-(this.syncAt||0)<1200){ // chủ phòng lo di chuyển, máy này chỉ cho quái ra đòn khi mình ở trong tầm
+    const d=Math.hypot(p.x-this.x,p.y-this.y);this.aggro=p.hp>0&&d<c.detect;
+    if(!this.aggro)return;
+    if(this.skillCd<=0&&d<c.skillRange){this.skillCd=c.skillCd;this.face(p.x);this.play("skill",true);w.warn(this)}
+    else if(d<c.range+c.r&&this.cd<=0){this.cd=c.cd;this.face(p.x);this.aim={x:p.x,y:p.y};this.play("attack",true)}
+    return}
+  if(!N.isHost)return think0.call(this,dt,w);
+  // chủ phòng: quái đuổi người ở gần nó nhất, không chỉ riêng chủ phòng
+  let best=Math.hypot(p.x-this.x,p.y-this.y),o=null;
+  for(const q of Object.values(N.peers)){if(Date.now()-q.seen>6000)continue;const d=Math.hypot(q.tx-this.x,q.ty-this.y);if(d<best){best=d;o=q}}
+  if(!o)return think0.call(this,dt,w);
+  const x=p.x,y=p.y;p.x=o.tx;p.y=o.ty;try{think0.call(this,dt,w)}finally{p.x=x;p.y=y}
+};
 requestAnimationFrame(loop);
 
 </script><!-- BẮT ĐẦU MÃ SUPABASE ONLINE -->
