@@ -944,7 +944,7 @@ function drawBursts(cx,cy){
     ctx.drawImage(bimg[b.r],(f%7)*112,(f/7|0)*108,112,108,Math.round(b.x-cx)-28,Math.round(b.y-cy)-47,56,54)}
 }
 let last=performance.now();
-function loop(now){
+function loop(now){requestAnimationFrame(loop);
   const dt=Math.min(.05,(now-last)/1000);last=now;
   const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
   const run=!UI.open&&!CULT.open&&!OPT.open&&!OW.open&&!CL.open;const inp={x:kx||touch.x,y:ky||touch.y,attack:tap.attack||keys.KeyJ||keys.Space,skill:tap.skill||keys.KeyK,meditate:tap.meditate||keys.KeyL};if(run&&TK.pre(dt)&&TL.pre(dt)&&TQ.pre(dt)&&TD.pre(dt)){tick(dt);world.update(dt,TK.locked||TL.locked||TQ.locked||TD.locked||FX.busy||CL.locked?{}:{x:kx||touch.x,y:ky||touch.y,run:keys.ShiftLeft||keys.ShiftRight||touch.m>.85,
@@ -995,7 +995,7 @@ function loop(now){
   $("sk").textContent=p.skillCd>0?Math.ceil(p.skillCd)+"s":"Kiếm pháp";
   $("msg").textContent=p.hp<=0?"Trọng thương! Đang hồi sinh…":"";
   ctx.setTransform(2,0,0,2,0,0);if(TK.titleT>=0&&TK.active)FX.title("天剑降世","THIÊN KIẾM GIÁNG THẾ",TK.titleT,1.9,140,38,"#ffffff","#1f6fe0");FX.overlay();CL.title();CL.hud();TL.title();TQ.title();TK.hud(dt);TL.hud();TQ.hud();TD.hud();ctx.setTransform(2,0,0,2,0,0);GL.hud();
-  requestAnimationFrame(loop);
+  
 }
 // ===== HỆ THỐNG TU TIÊN =====
 const RN=["Phàm Nhân","Luyện Khí Kỳ","Trúc Cơ Kỳ","Kim Đan Kỳ","Nguyên Anh Kỳ","Hóa Thần Kỳ","Đại Thừa Kỳ"];
@@ -1775,7 +1775,7 @@ function drawDragon(t,sp,open,reveal){
   for(const p of sp){const nx=-p.ty,ny=p.tx,side=ny*(clamp(p.tx*2.5,-1,1)||.3)>=0?1:-1;p.bx=nx*side;p.by=ny*side}
   near.forEach((s,i)=>{const p=at(s);if(p.s>=s-.02)leg({...p,x:p.x+p.tx*7,y:p.y+p.ty*7},radius(s),t,i*2.6+1.8,true)});
   // đuôi quạt lửa
-  const tail=sp[n-1];if(tail.s>.9){const a=Math.atan2(-tail.ty,-tail.tx),q=sp[n-5];
+  const tail=sp[n-1];if(tail.s>.9){const a=Math.atan2(-tail.ty,-tail.tx),q=sp[Math.max(0,n-5)];
     for(let i=-2;i<=2;i++)flame(q.x,q.y,a+i*.38,26-Math.abs(i)*5,3.4-Math.abs(i)*.5,i?LIGHT:MID,i?PALE:LIGHT,t,i*1.3,LEN|0)}
   for(let k=n-1;k>=0;k--){const p=sp[k],r=radius(p.s);
     bodyDisc(p,r,t*7);
