@@ -966,7 +966,7 @@ function loop(now){
   // đồng bộ máu và cái chết của quái
   const mk=m=>m.c.name+"|"+Math.round(m.home.x)+"|"+Math.round(m.home.y),inbox=NET.in?NET.in.splice(0):[],mob=new Map(inbox);
   NET.out=NET.out||{};
-  for(const m of world.monsters){const key=mk(m);
+  for(const m of world.monsters){if(!m.home||!m.c)continue;const key=mk(m);
     if(mob.has(key)&&m.alive&&mob.get(key)<m.hp){m.hp=Math.max(0,mob.get(key));
       if(m.hp===0){if(Math.hypot(m.x-hero.x,m.y-hero.y)<200)m.play("death",true);else m.gone=m.c.boss?45:18}}
     else if(m._h!==undefined&&m.hp<m._h)NET.out[key]=m.hp;
