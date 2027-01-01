@@ -961,6 +961,10 @@ function loop(now){
   const list=world.monsters.filter(o=>o.gone<=0).map(o=>[o.y,()=>drawMonster(o,cx,cy)]);
   list.push([hero.y,()=>{if(p.hp<=0)ctx.globalAlpha=Math.max(.15,p.down/2.5);NK.under(cx,cy);CL.under(cx,cy+NK.alt);drawHero(cx,cy+NK.alt,now);CL.over(cx,cy+NK.alt);NK.over(cx,cy);ctx.globalAlpha=1;
     if(p.slow>0)ring(hero.x-cx,hero.y-cy,10,"#aee8ff");if(p.burn>0&&(now/100|0)%2)q(hero.x-cx-6,hero.y-cy-30,2,3,"#ff9020")}]);
+  const NET=window.NET||(window.NET={hero,peers:{}});
+  for(const o of Object.values(NET.peers)){const a=hero.anims[o.n];if(!a||Date.now()-o.seen>6000)continue;
+    const k=Math.min(1,dt*8);if(Math.hypot(o.tx-o.x,o.ty-o.y)>200){o.x=o.tx;o.y=o.ty}else{o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k}
+    list.push([o.y,()=>{hero.draw.call({anims:hero.anims,images:hero.images,name:o.n,frame:Math.floor(now/1000*a.fps)%a.frames,x:o.x,y:o.y},ctx,cx,cy);label(o.name,o.x-cx,o.y-cy-42,"#8ff4ff")}])}
   MAP.push(list,cx,cy);list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   for(const a of world.areas){
     if(a.type==="warn")continue;
@@ -3517,8 +3521,32 @@ requestAnimationFrame(loop);
     sessionStorage.setItem('sb_loaded', u.id);
     $('sb-auth-overlay')?.remove();
     $('sb-online-box').style.display = 'block';
+    joinWorld();
     await sync();
     timer = timer || setInterval(sync, 10000);
+  }
+
+  // Gửi và nhận vị trí người chơi khác (Supabase Realtime)
+  let joined;
+  function joinWorld() {
+    if (joined) return; joined = true;
+    const ch = db.channel('the-gioi');
+    let ready = false, last = '', at = 0;
+    ch.on('broadcast', { event: 'pos' }, ({ payload: p }) => {
+      const net = window.NET;
+      if (!net || !p || p.id === user.id || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+      const o = net.peers[p.id] || (net.peers[p.id] = { x: p.x, y: p.y });
+      Object.assign(o, { tx: p.x, ty: p.y, n: String(p.n), name: String(p.name).slice(0, 16), seen: Date.now() });
+    }).subscribe(status => { ready = status === 'SUBSCRIBED'; });
+    setInterval(() => {
+      const h = window.NET?.hero;
+      if (!ready || !h) return;
+      const p = { id: user.id, name: user.user_metadata.name, x: Math.round(h.x), y: Math.round(h.y), n: h.name };
+      const now = Date.now(), key = p.x + ',' + p.y + p.n;
+      if (key === last && now - at < 2000) return;
+      last = key; at = now;
+      ch.send({ type: 'broadcast', event: 'pos', payload: p });
+    }, 250);
   }
 
   window.sbAuth = async type => {
