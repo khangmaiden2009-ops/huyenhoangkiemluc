@@ -852,7 +852,7 @@ const load=(b)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.o
 const himg={},mimg={};
 for(const k in HSRC)himg[k]=await load(HSRC[k]);
 for(const k in MSRC)mimg[k]=await load(MSRC[k]);
-const cv=document.getElementById("c"),ctx=cv.getContext("2d"),VH=240,VW=Math.round(VH*Math.min(20/9,Math.max(16/9,Math.max(innerWidth,innerHeight)/Math.min(innerWidth,innerHeight)))),MW=640,MH=780,WW=3200,WH=3136;cv.width=VW*2;cv.height=VH*2;const WX=x=>Math.round(x*MW/360);
+const cv=document.getElementById("c"),ctx=cv.getContext("2d"),VH=240,VW=Math.round(VH*(v=>v>0&&isFinite(v)?v:16/9)(Math.min(20/9,Math.max(16/9,Math.max(innerWidth,innerHeight)/Math.min(innerWidth,innerHeight))))),MW=640,MH=780,WW=3200,WH=3136;cv.width=VW*2;cv.height=VH*2;const WX=x=>Math.round(x*MW/360);
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const map=document.createElement("canvas");map.width=MW;map.height=MH;const m=map.getContext("2d");
 const R=(x,y,w,h,c)=>{m.fillStyle=c;m.fillRect(x|0,y|0,w,h)};
@@ -897,6 +897,7 @@ function draw(g,self,x,y){
 }
 TranBinhAn.prototype.draw=function(g,cx=0,cy=0){if(!this.vl)return base.call(this,g,cx,cy);draw(g,this,this.x-cx,this.y-cy)};
 // xem trước trong màn hình chọn nhân vật
+window.VLIMG=IMG[0];
 window.CHARDRAW=(cv,kind,name)=>{const g=cv.getContext("2d"),a=HA[name],me={anims:HA,images:himg,name,vl:kind==="vl",frame:Math.floor(performance.now()/1000*a.fps)%a.frames,x:60,y:92};g.clearRect(0,0,120,110);TranBinhAn.prototype.draw.call(me,g,0,0)};
 }
 hero.vl=window.HCHAR==="vl";
@@ -3046,7 +3047,7 @@ const more=add("⋯","Chiêu khác","#456",()=>more,at(3.95,0));more.onpointerdo
 const pick=add("✋","Nhặt","#a07020",I("pick"),at(3.95,1.15));list.pop();
 [["🎒","Túi đồ","bagbtn",2],["⚙","Cài đặt","optbtn",1],["📜","Thông tin","ttb",0]].forEach(([g,n,id,k])=>{const b=add(g,n,"#5a3020",I(id),`right:${8+k*50}px;top:36px;width:40px;height:40px;font-size:19px`);list.pop()});
 const av=ui.querySelector("canvas").getContext("2d"),bars=ui.querySelectorAll(".nb"),res=ui.querySelectorAll("#nres span"),prev=[];
-setInterval(()=>{av.clearRect(0,0,32,32);for(const k of["back","body","front"])if(himg[k])av.drawImage(himg[k],32,24,32,32,0,0,32,32);
+setInterval(()=>{av.clearRect(0,0,32,32);const vi=window.HCHAR==="vl"&&window.VLIMG;if(vi&&vi.width)av.drawImage(vi,0,0,vi.width,vi.width,0,0,32,32);else for(const k of["back","body","front"])if(himg[k])av.drawImage(himg[k],32,24,32,32,0,0,32,32);
   $("nlv").textContent=RN[S.r]+" · Cấp "+P.lv;
   [[P.hp,P.maxHp],[P.exp,P.lv>=cap()?bpCost():world.need()]].forEach(([v,m],i)=>{const e=bars[i];e.firstChild.style.width=Math.min(100,100*v/m)+"%";
     if(i<1){e.lastChild.textContent=Math.ceil(v)+" / "+Math.round(m);if(Math.abs(v-prev[i])>2){e.classList.remove("f");void e.offsetWidth;e.classList.add("f")}prev[i]=v}});
@@ -3879,7 +3880,7 @@ const alt=()=>c?-0+30*sm(seg(c.t,S4-.2,S4+.4))*(1-sm(seg(c.t,S6+1,END-.3))):0;
 
 // ---------- thi triển, sát thương ----------
 const busy=()=>c||TK.active||TL.active||TQ.active||TD.active||FX.busy||CL.locked||NK.alt>0||UI.open||CULT.open||OPT.open||P.hp<=0;
-function cast(){if(busy())return false;const why=S.r<NEED?"Cần đạt "+RN[NEED]:cd>0?"Còn hồi "+Math.ceil(cd)+"s":ll<COST?"Không đủ linh lực":"";if(why){say(why,"#ff9a9a");return false}
+function cast(){if(busy())return false;const why=S.r<(window.HCHAR==="vl"?0:NEED)?"Cần đạt "+RN[NEED]:cd>0?"Còn hồi "+Math.ceil(cd)+"s":ll<COST?"Không đủ linh lực":"";if(why){say(why,"#ff9a9a");return false}
   build();audio();parts=[];
   c={t:0,ev:new Set(),x:hero.x,y:hero.y,emit:0,sp:[],marks:[],pillars:[],struck:[new Set(),new Set(),new Set()],onHit:hero.onHit};
   hero.onHit=()=>{};hero.state=hero.name="skill";hero.frame=0;hero.t=0;
@@ -3933,7 +3934,7 @@ const baseUpd=world.update.bind(world);world.update=(dt,inp)=>{update(dt);baseUp
 // nút bấm
 document.head.insertAdjacentHTML("beforeend","<style>#hc{position:absolute;right:8px;top:45%;width:52px;height:52px;border-radius:50%;border:2px solid #ff6a20;background-size:cover;image-rendering:pixelated;color:#fff;font:900 13px system-ui;text-shadow:0 1px 2px #000;padding:0}</style>");
 $("wrap").insertAdjacentHTML("beforeend",'<button id="hc" aria-label="Thiên Ma Hỏa Chủng"></button>');const btn=$("hc");btn.onpointerdown=e=>{e.preventDefault();cast()};addEventListener("keydown",e=>{if(e.code==="KeyH"&&!e.repeat)cast()});
-function hud(){const txt=S.r<NEED?"🔒":cd>0?""+Math.ceil(cd):ll<COST?(ll|0)+"%":"",k=txt+(cd*4|0);if(k===shown)return;shown=k;btn.textContent=txt;btn.style.backgroundImage=(cd>0?`conic-gradient(#000c ${cd/CD*360}deg,#0000 0),`:"")+`url(${A.icon})`}
+function hud(){const txt=S.r<(window.HCHAR==="vl"?0:NEED)?"🔒":cd>0?""+Math.ceil(cd):ll<COST?(ll|0)+"%":"",k=txt+(cd*4|0);if(k===shown)return;shown=k;btn.textContent=txt;btn.style.backgroundImage=(cd>0?`conic-gradient(#000c ${cd/CD*360}deg,#0000 0),`:"")+`url(${A.icon})`}
 $("skillbar").firstChild.append(btn);document.head.insertAdjacentHTML("beforeend","<style>#skillbar #hc{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:1;margin:0!important}</style>");
 hud();
 {const n=$("nhc"),im=document.createElement("img");im.src=A.icon;im.alt="";im.style.cssText="width:68%;height:68%;image-rendering:pixelated;border-radius:50%;pointer-events:none";if(n)n.replaceChild(im,n.firstChild)}
@@ -4446,28 +4447,85 @@ Monster.prototype.think=function(dt,w){
 requestAnimationFrame(loop);
 
 </script><!-- BẮT ĐẦU MÃ SUPABASE ONLINE -->
+<style>body.vl button[data-only="tba"],body:not(.vl) button[data-only="vl"]{display:none!important}
+#hh-swap{position:fixed;left:150px;bottom:4px;z-index:90;display:none;width:auto;height:30px;border-radius:8px;border:1px solid #ffd86a;background:#1a1e26;color:#ffd86a;font:bold 12px sans-serif;padding:0 10px}</style>
+<script>
+// ===== ĐỔI NHÂN VẬT: mỗi người một tiến trình riêng, chiêu riêng =====
+(() => {
+  const gameKeys = () => Object.keys(localStorage).filter(k => k.startsWith('trbinhan_'));
+  const swap = (from, to) => {
+    localStorage.setItem('hh_slot_' + from, JSON.stringify(Object.fromEntries(gameKeys().map(k => [k, localStorage.getItem(k)]))));
+    const next = JSON.parse(localStorage.getItem('hh_slot_' + to) || '{}');
+    gameKeys().forEach(k => localStorage.removeItem(k));
+    Object.entries(next).forEach(([k, v]) => localStorage.setItem(k, v));
+    localStorage.setItem('hh_cur', to);
+    Storage.prototype.setItem = () => {}; // không cho game ghi đè trước khi tải lại
+  };
+  const btn = document.createElement('button'); btn.id = 'hh-swap'; document.body.append(btn);
+  btn.onclick = async () => {
+    const to = window.HCHAR === 'vl' ? 'tba' : 'vl';
+    if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Bấm lần nữa để đổi'; setTimeout(() => { delete btn.dataset.sure; label(); }, 3000); return; }
+    sessionStorage.setItem('hh_skip', window.cloudSave ? 'on' : 'off');
+    swap(window.HCHAR, to);
+    try { await window.cloudSave?.(); } finally { location.reload(); }
+  };
+  const label = () => { btn.textContent = '⇄ Đổi sang ' + (window.HCHAR === 'vl' ? 'Trần Bình An' : 'Viêm Long'); };
+  window.activate = async kind => {
+    let cur = localStorage.getItem('hh_cur');
+    if (!cur) {
+      // tiến trình có sẵn thuộc về Trần Bình An
+      if (kind === 'vl' && gameKeys().length) { swap('tba', 'vl'); try { await window.cloudSave?.(); } finally { location.reload(); } return; }
+      cur = kind; localStorage.setItem('hh_cur', cur);
+    }
+    useChar(cur); btn.style.display = 'block'; label();
+  };
+  // vừa đổi nhân vật: vào thẳng game, không hiện bảng đăng nhập
+  let skip = null; try { skip = sessionStorage.getItem('hh_skip'); } catch {}
+  if (skip) {
+    sessionStorage.removeItem('hh_skip');
+    const cover = document.createElement('div');
+    cover.style.cssText = 'position:fixed;inset:0;z-index:100;background:#0b0d12;color:#ffd86a;display:flex;align-items:center;justify-content:center;font:bold 16px sans-serif';
+    cover.textContent = 'Đang đổi nhân vật…'; document.body.append(cover);
+    const done = () => { clearInterval(wait); cover.remove(); };
+    const wait = setInterval(() => { if (!document.getElementById('sb-auth-overlay') && window.HCHAR) done(); }, 200);
+    setTimeout(done, 8000);
+    if (skip === 'off') addEventListener('load', () => setTimeout(() => window.playOffline(), 300));
+  }
+  setInterval(() => {
+    if (window.NET?.hero) window.NET.hero.vl = window.HCHAR === 'vl';
+    document.body.classList.toggle('vl', window.HCHAR === 'vl');
+    document.querySelectorAll('#wrap button:not([data-only])').forEach(b => {
+      const t = (b.getAttribute('aria-label') || '') + b.textContent;
+      if (b.id === 'hc' || b.id === 'nhc') b.dataset.only = 'vl';
+      else if (['sk', 'ult', 'long', 'tq', 'td'].includes(b.id) || /Thủy Trạch|Thanh Long|Trùng Đồng|Thiên Kiếm|Kiếm Pháp/.test(t)) b.dataset.only = 'tba';
+    });
+  }, 500);
+})();
+</script>
+
 <script>
 // ===== CHỌN NHÂN VẬT (chọn một lần) =====
 window.pickChar = () => new Promise(done => {
   const C = { tba: ['Trần Bình An', 'Kiếm tu trầm ổn, giữ nguyên kiếm pháp.'], vl: ['Viêm Long', 'Mang huyết mạch Hỏa Long, thân quấn lửa đỏ.'] };
   const el = document.createElement('div'); let sel = '', state = 0, prev = false;
-  el.style.cssText = 'position:fixed;inset:0;z-index:99;background:#0b0d12f5;overflow:auto;display:flex;color:#fff;font:13px sans-serif;text-align:center';
+  el.style.cssText = 'position:fixed;inset:0;z-index:99;background:#0b0d12f5;overflow:auto;touch-action:pan-y;display:flex;color:#fff;font:13px sans-serif;text-align:center';
   el.innerHTML = '<div style="margin:auto;padding:8px;width:min(96%,460px)"><b style="color:#d4af37">CHỌN NHÂN VẬT</b><div style="display:flex;gap:8px;margin:6px 0">' +
-    Object.entries(C).map(([k, v]) => `<div data-c="${k}" style="flex:1;border:2px solid #444;border-radius:12px;padding:6px;background:#1a1e26"><canvas width="120" height="110" style="position:static;display:block;margin:auto;width:110px;height:101px;image-rendering:pixelated"></canvas><div style="color:#ffd86a;font-weight:bold">${v[0]}</div><small>${v[1]}</small></div>`).join('') +
-    '</div><div id="pk-name">Chạm vào một thẻ</div><button id="pk-view" style="width:auto!important;height:38px!important;min-width:0;min-height:0;aspect-ratio:auto;border-radius:8px;padding:8px 14px;margin:4px">Xem trước</button><button id="pk-ok" style="width:auto!important;height:38px!important;min-width:0;min-height:0;aspect-ratio:auto;border-radius:8px;padding:8px 14px;margin:4px" disabled>Xác nhận lựa chọn</button></div>';
+    Object.entries(C).map(([k, v]) => `<div data-c="${k}" style="flex:1;border:2px solid #444;border-radius:12px;padding:3px;background:#1a1e26"><canvas width="120" height="110" style="position:static;display:block;margin:auto;width:76px;height:70px;image-rendering:pixelated"></canvas><div style="color:#ffd86a;font-weight:bold">${v[0]}</div><small style="display:block;font-size:11px">${v[1]}</small></div>`).join('') +
+    '</div><div id="pk-name">Chạm vào một thẻ</div><button id="pk-view" style="width:auto!important;height:34px!important;min-width:0;min-height:0;aspect-ratio:auto;border-radius:8px;padding:8px 14px;margin:4px">Xem trước</button><button id="pk-ok" style="width:auto!important;height:34px!important;min-width:0;min-height:0;aspect-ratio:auto;border-radius:8px;padding:8px 14px;margin:4px" disabled>Xác nhận lựa chọn</button></div>';
   document.body.append(el);
   const cards = [...el.querySelectorAll('[data-c]')], moves = ['idle_down', 'walk_right', 'run_left', 'attack_down', 'skill', 'hurt_down', 'meditate'];
   cards.forEach(c => c.onclick = () => { sel = c.dataset.c; cards.forEach(d => { d.style.borderColor = d === c ? '#ffd86a' : '#444'; d.style.boxShadow = d === c ? '0 0 18px ' + (sel === 'vl' ? '#ff5a00' : '#4fd8ff') : 'none'; }); el.querySelector('#pk-name').textContent = 'Đang chọn: ' + C[sel][0]; el.querySelector('#pk-ok').disabled = false; });
   el.querySelector('#pk-view').onclick = () => { state = prev ? (state + 1) % moves.length : 1; prev = true; };
   const timer = setInterval(() => cards.forEach(c => window.CHARDRAW?.(c.firstChild, c.dataset.c, prev && c.dataset.c === sel ? moves[state] : 'idle_down')), 80);
-  el.querySelector('#pk-ok').onclick = () => { if (!confirm('Chọn ' + C[sel][0] + '? Sau này không đổi được.')) return; clearInterval(timer); el.remove(); done(sel); };
+  el.querySelector('#pk-ok').onclick = () => { const ok = el.querySelector('#pk-ok'); if (ok.dataset.sure !== sel) { ok.dataset.sure = sel; ok.textContent = 'Bấm lần nữa để vào game'; return; } clearInterval(timer); el.remove(); done(sel); };
 });
-window.useChar = k => { window.HCHAR = k; const h = window.NET?.hero; if (h) h.vl = k === 'vl'; };
+window.useChar = k => { window.HCHAR = k; const nm = document.getElementById('nname'); if (nm && k === 'vl' && nm.textContent === 'Trần Bình An') nm.textContent = 'Viêm Long'; const h = window.NET?.hero; if (h) h.vl = k === 'vl'; };
 window.playOffline = async () => {
   document.getElementById('sb-auth-overlay').remove();
   let k = localStorage.getItem('hh_char');
+  k = localStorage.getItem('hh_cur') || k;
   if (!k) { k = await pickChar(); localStorage.setItem('hh_char', k); }
-  useChar(k);
+  await activate(k);
 };
 </script>
 
@@ -4492,7 +4550,7 @@ window.playOffline = async () => {
   const db = supabase.createClient('https://ypxmhgivgemvhgftidde.supabase.co', 'sb_publishable_ceD6G1crN_XaqYgiWa0TQw_DF1Yk0jv');
   let user, timer;
   // Chỉ lưu dữ liệu game, không lưu mã đăng nhập
-  const gameData = () => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('trbinhan_')).map(k => [k, localStorage.getItem(k)]));
+  const gameData = () => Object.fromEntries(Object.keys(localStorage).filter(k => /^(trbinhan_|hh_slot_|hh_cur$)/.test(k)).map(k => [k, localStorage.getItem(k)]));
   const fail = e => { $('sb-msg').textContent = 'Lỗi: ' + e.message; };
 
   async function sync() {
@@ -4551,6 +4609,7 @@ window.playOffline = async () => {
     const { data, error } = await db.from('game_saves').select('data').eq('id', u.id).maybeSingle();
     if (error) return fail(error); // không ghi đè bản lưu trên mây khi tải lỗi
     if (data && sessionStorage.getItem('sb_loaded') !== u.id) {
+      Object.keys(localStorage).filter(k => /^(hh_slot_|hh_cur$)/.test(k) || (data.data.hh_cur && k.startsWith('trbinhan_'))).forEach(k => localStorage.removeItem(k));
       Object.entries(data.data).forEach(([k, v]) => localStorage.setItem(k, v));
       sessionStorage.setItem('sb_loaded', u.id);
       Storage.prototype.setItem = () => {}; // chặn game ghi đè trước khi tải lại
@@ -4563,14 +4622,16 @@ window.playOffline = async () => {
     $('sb-auth-overlay')?.remove();
     $('sb-online-box').style.display = 'block';
     const row = await db.from('characters').select('kind').eq('id', u.id).maybeSingle();
-    if (row.error) { $('sb-online-box').style.display = 'none'; alert('Chưa tạo bảng characters trong Supabase: ' + row.error.message); return; }
-    let kind = row.data?.kind;
+    if (row.error) alert('Chưa tạo bảng characters trong Supabase, tạm lưu lựa chọn trên máy này.');
+    let kind = row.data?.kind || (row.error ? localStorage.getItem('hh_char_' + u.id) : null);
     if (!kind) {
       kind = await pickChar();
       const ins = await db.from('characters').insert({ id: u.id, kind });
       if (ins.error) kind = (await db.from('characters').select('kind').eq('id', u.id).maybeSingle()).data?.kind || kind;
     }
-    useChar(kind);
+    if (row.error) localStorage.setItem('hh_char_' + u.id, kind);
+    window.cloudSave = sync;
+    await activate(kind);
     joinWorld();
     await sync();
     timer = timer || setInterval(sync, 10000);
