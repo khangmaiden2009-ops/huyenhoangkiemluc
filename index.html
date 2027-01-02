@@ -4568,7 +4568,7 @@ window.playOffline = async () => {
   const keyOf = n => n.toLowerCase().replace(/ /g, '');
   const badName = n => n.length < 2 || n.length > 16 || !/^[\p{L}\p{N} ]+$/u.test(n);
   const RULE = 'Tên nhân vật dài 2–16 ký tự, chỉ gồm chữ, số, dấu cách';
-  const dbFail = e => fail(/characters/.test(e.message) ? { message: 'máy chủ chưa tạo bảng tên nhân vật' } : e);
+  const dbFail = e => fail({ message: 'Lỗi bảng characters: ' + (e.message || 'không rõ nguyên nhân') + (e.code ? ' [mã ' + e.code + ']' : '') + '. Hãy kiểm tra bảng và quyền SELECT cho anon/authenticated trong Supabase.' });
   const taken = async n => {
     const { data, error } = await db.from('characters').select('id').eq('name_key', keyOf(n)).limit(1);
     if (error) { dbFail(error); return true; }
