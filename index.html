@@ -3004,6 +3004,7 @@ const at=(r,b,s=1)=>`right:calc(var(--u)*${r} + 8px);bottom:calc(var(--u)*${b} +
 const K=k=>()=>document.querySelector(`#btns button[data-k=${k}]`),I=id=>()=>$(id);
 add("泽","Thủy Trạch","#1670d8",I("tq"),at(1.35,2.3));add("龙","Thanh Long","#13a060",I("long"),at(.2,2.3));
 add("瞳","Trùng Đồng","#8a28d0",I("td"),at(2.8,1.15));add("剑","Thiên Kiếm","#3858e0",I("ult"),at(1.65,1.15));
+add("魔","Hỏa Chủng","#b02818",I("hc"),at(2.5,2.3)).id="nhc";
 add("刃","Kiếm Pháp","#2458b8",I("sk"),at(2.7,0));add("斩","Chém","#7a30c0",K("attack"),at(1.55,0));add("禅","Tu Luyện","#33388a",K("meditate"),at(0,0,1.4));
 const arts=$("arts");ui.appendChild(arts);
 const more=add("⋯","Chiêu khác","#456",()=>more,at(3.95,0));more.onpointerdown=e=>{e.preventDefault();arts.classList.toggle("on")};list.pop();
@@ -3518,6 +3519,7 @@ $("wrap").insertAdjacentHTML("beforeend",'<button id="hc" aria-label="Thiên Ma 
 let last="";function hud(){const txt=S.r<NEED?"🔒":cd>0?""+Math.ceil(cd):ll<COST?(ll|0)+"%":"",k=txt+(cd*4|0);if(k===last)return;last=k;btn.textContent=txt;btn.style.backgroundImage=(cd>0?`conic-gradient(#000c ${cd/CD*360}deg,#0000 0),`:"")+`url(${icon})`}
 $("skillbar").firstChild.append(btn);document.head.insertAdjacentHTML("beforeend","<style>#skillbar #hc{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:1;margin:0!important}</style>");
 hud();
+{const n=$("nhc"),im=document.createElement("img");im.src=icon;im.alt="";im.style.cssText="width:68%;height:68%;image-rendering:pixelated;border-radius:50%;pointer-events:none";if(n)n.replaceChild(im,n.firstChild)}
 return{cast,jolt,get active(){return !!c},get locked(){return !!c},get alt(){return alt},get t(){return c?c.t:-1}};
 })();
 
